@@ -49,21 +49,32 @@
   }
 }
 
-/* Subtle tactical grid backdrop for the System aesthetic */
+/* Crisp tactical grid backdrop; section-specific top radial glow overlays above it */
 .system-grid-bg {
   background-image:
-    radial-gradient(
-      circle at 50% 0%,
-      rgba(0, 229, 255, 0.055) 0%,
-      rgba(168, 85, 247, 0.02) 38%,
-      transparent 70%
-    ),
     linear-gradient(to right, rgba(31, 36, 51, 0.28) 1px, transparent 1px),
     linear-gradient(to bottom, rgba(31, 36, 51, 0.28) 1px, transparent 1px);
   background-size:
-    100% 100%,
     36px 36px,
     36px 36px;
+}
+
+.ambient-glow-protocols {
+  background: radial-gradient(
+    ellipse 85% 380px at 50% 0%,
+    rgba(0, 229, 255, 0.075) 0%,
+    rgba(0, 229, 255, 0.025) 45%,
+    transparent 75%
+  );
+}
+
+.ambient-glow-self-esteem {
+  background: radial-gradient(
+    ellipse 85% 380px at 50% 0%,
+    rgba(168, 85, 247, 0.078) 0%,
+    rgba(168, 85, 247, 0.025) 45%,
+    transparent 75%
+  );
 }
 
 /* Custom subtle dark scrollbar */

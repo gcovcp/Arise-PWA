@@ -7,6 +7,7 @@ export interface SystemEmptyStateProps {
   description?: string;
   icon?: ReactNode;
   accent?: SystemAccent;
+  action?: ReactNode;
 }
 
 export function SystemEmptyState({
@@ -15,11 +16,12 @@ export function SystemEmptyState({
   description,
   icon,
   accent = 'primary',
+  action,
 }: SystemEmptyStateProps) {
   const accentRingClass =
     accent === 'secondary'
-      ? 'border-system-secondary/25 bg-system-secondary/10 text-system-secondary shadow-[0_0_24px_rgba(168,85,247,0.12)]'
-      : 'border-system-primary/25 bg-system-primary/10 text-system-primary shadow-[0_0_24px_rgba(0,229,255,0.12)]';
+      ? 'border-system-secondary/30 bg-system-secondary/10 text-system-secondary shadow-[0_0_24px_rgba(168,85,247,0.14)]'
+      : 'border-system-primary/30 bg-system-primary/10 text-system-primary shadow-[0_0_24px_rgba(0,229,255,0.14)]';
 
   return (
     <SystemCard
@@ -30,7 +32,7 @@ export function SystemEmptyState({
       <div className="mx-auto flex max-w-md flex-col items-center text-center">
         {icon && (
           <div
-            className={`mb-5 flex h-12 w-12 items-center justify-center rounded-lg border ${accentRingClass}`}
+            className={`mb-5 flex h-12 w-12 items-center justify-center rounded-xl border ${accentRingClass}`}
           >
             {icon}
           </div>
@@ -52,6 +54,8 @@ export function SystemEmptyState({
             {description}
           </p>
         )}
+
+        {action && <div className="mt-6">{action}</div>}
       </div>
     </SystemCard>
   );

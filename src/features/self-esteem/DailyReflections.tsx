@@ -1,6 +1,12 @@
-import { useEffect, useState, type FormEvent } from 'react';
+import { useEffect, useRef, useState, type FormEvent } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { BookOpen, Check, ChevronDown, ChevronRight } from 'lucide-react';
+import {
+  BookOpen,
+  Check,
+  ChevronDown,
+  ChevronRight,
+  ListChecks,
+} from 'lucide-react';
 import { SystemBadge, SystemCard } from '../../components';
 import {
   getAllReflections,
@@ -14,8 +20,17 @@ import {
   useTodayDate,
 } from '../../utils/dateUtils';
 
+const FIVE_QUESTION_TEMPLATE = [
+  '1. One thing I did well today:\n',
+  '2. One thing I found difficult today:\n',
+  "3. One thing I'm grateful for today:\n",
+  "4. One promise I'm making to tomorrow's me:\n",
+  '5. Evidence against my inner critic:\n',
+].join('\n');
+
 export function DailyReflections() {
   const today = useTodayDate();
+  const textareaRef = useRef<HTMLTextAreaElement | null>(null);
 
   const savedToday = useLiveQuery(() => getReflectionByDate(today), [today]);
   const allReflections = useLiveQuery(() => getAllReflections(), []);
@@ -70,6 +85,17 @@ export function DailyReflections() {
     setJustSavedFlash(false);
   };
 
+  const handleInsertTemplate = () => {
+    const nextValue =
+      content.trim().length === 0
+        ? FIVE_QUESTION_TEMPLATE
+        : `${content.trimEnd()}\n\n${FIVE_QUESTION_TEMPLATE}`;
+
+    setContentDraft({ date: today, value: nextValue });
+    if (justSavedFlash) setJustSavedFlash(false);
+    textareaRef.current?.focus();
+  };
+
   const handleSave = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
     if (!trimmedContent || isSaving) return;
@@ -94,7 +120,7 @@ export function DailyReflections() {
       >
         <form onSubmit={handleSave} className="space-y-5">
           {/* Card Header */}
-          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-system-border pb-3.5">
+          <div className="flex flex-wrap items-center justify-between gap-2 border-b border-white/[0.08] pb-3.5">
             <div>
               <div className="font-mono text-[11px] tracking-[0.16em] text-slate-400 uppercase">
                 {formatSystemDateLabel(today)}
@@ -129,7 +155,7 @@ export function DailyReflections() {
                     className={`min-h-11 cursor-pointer rounded-xl border px-3.5 py-2 font-mono text-xs font-semibold tracking-wider uppercase transition-all duration-150 active:scale-95 ${
                       isSelected
                         ? 'border-system-secondary bg-system-secondary/15 text-slate-100 shadow-[0_0_16px_rgba(168,85,247,0.18)]'
-                        : 'border-system-border bg-system-bg/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                        : 'border-white/[0.08] bg-system-bg/80 text-slate-400 hover:border-slate-700 hover:text-slate-200'
                     }`}
                   >
                     {tag}
@@ -139,24 +165,37 @@ export function DailyReflections() {
             </div>
           </fieldset>
 
-          {/* Distraction-Free Inter Sans-Serif Textarea (16px) */}
-          <div className="space-y-2">
-            <label
-              htmlFor="daily-reflection-content"
-              className="block font-mono text-xs font-medium tracking-wider text-slate-400 uppercase"
-            >
-              REFLECTION LOG
-            </label>
+          {/* Distraction-Free Inter Sans-Serif Textarea (16px) + 5-Question Template Trigger */}
+          <div className="space-y-2.5">
+            <div className="flex flex-wrap items-center justify-between gap-2">
+              <label
+                htmlFor="daily-reflection-content"
+                className="font-mono text-xs font-medium tracking-wider text-slate-400 uppercase"
+              >
+                REFLECTION LOG
+              </label>
+
+              <button
+                type="button"
+                onClick={handleInsertTemplate}
+                className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-xl border border-system-secondary/40 bg-system-secondary/12 px-3.5 font-mono text-xs font-semibold tracking-wider text-system-secondary uppercase shadow-[0_0_14px_rgba(168,85,247,0.1)] transition-all duration-150 hover:bg-system-secondary/20 active:scale-95"
+              >
+                <ListChecks className="h-3.5 w-3.5" aria-hidden="true" />+
+                5-QUESTION TEMPLATE
+              </button>
+            </div>
+
             <textarea
+              ref={textareaRef}
               id="daily-reflection-content"
-              rows={6}
+              rows={8}
               value={content}
               onChange={(e) => {
                 setContentDraft({ date: today, value: e.target.value });
                 if (justSavedFlash) setJustSavedFlash(false);
               }}
               placeholder="Write calmly and honestly. What did you learn today, how did you handle pressure, and what deserves acknowledgment?"
-              className="min-h-[168px] w-full resize-y rounded-xl border border-system-border bg-system-bg/85 px-4 py-3.5 font-sans text-base leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-system-primary focus:ring-1 focus:ring-system-primary focus:outline-none"
+              className="min-h-[180px] w-full resize-y rounded-xl border border-white/[0.08] bg-system-bg/85 px-4 py-3.5 font-sans text-base leading-relaxed text-slate-100 placeholder:text-slate-500 focus:border-system-primary focus:ring-1 focus:ring-system-primary focus:outline-none"
             />
           </div>
 
@@ -189,7 +228,7 @@ export function DailyReflections() {
       </SystemCard>
 
       {/* Collapsible Past Reflections Archive */}
-      <div className="overflow-hidden rounded-xl border border-system-border bg-system-surface/85">
+      <div className="overflow-hidden rounded-xl border border-white/[0.08] bg-[#0F131F]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md">
         <button
           type="button"
           onClick={() => setIsArchiveOpen((prev) => !prev)}
@@ -220,13 +259,13 @@ export function DailyReflections() {
         </button>
 
         {isArchiveOpen && (
-          <div className="border-t border-system-border">
+          <div className="border-t border-white/[0.08]">
             {pastReflections.length === 0 ? (
               <div className="px-4 py-8 text-center font-mono text-xs tracking-wider text-slate-500 uppercase">
                 NO PAST REFLECTIONS ARCHIVED YET.
               </div>
             ) : (
-              <ul className="divide-y divide-system-border">
+              <ul className="divide-y divide-white/[0.08]">
                 {pastReflections.map((entry) => {
                   const isExpanded = expandedPastDate === entry.date;
                   return (
@@ -261,7 +300,7 @@ export function DailyReflections() {
                       </button>
 
                       {isExpanded && (
-                        <div className="border-t border-system-border/60 bg-system-bg/60 px-4 py-4 sm:px-5">
+                        <div className="border-t border-white/[0.06] bg-system-bg/60 px-4 py-4 sm:px-5">
                           <p className="font-sans text-sm leading-relaxed break-words whitespace-pre-line text-slate-200">
                             {entry.content}
                           </p>

@@ -45,7 +45,7 @@ export function SelfEsteemView({
   return (
     <section aria-labelledby="self-esteem-heading" className="space-y-5">
       {/* Header */}
-      <header className="space-y-3 border-b border-system-border pb-4">
+      <header className="space-y-3 border-b border-white/[0.08] pb-4">
         <div className="flex flex-wrap items-end justify-between gap-3">
           <div className="space-y-1">
             <div className="font-mono text-xs tracking-[0.16em] text-slate-400 uppercase">
@@ -67,7 +67,7 @@ export function SelfEsteemView({
             <button
               type="button"
               onClick={() => setIsDomainModalOpen(true)}
-              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-system-border bg-system-surface px-3 font-mono text-[11px] font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-system-secondary/45 hover:text-system-secondary active:scale-95"
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-white/[0.08] bg-[#0F131F]/80 px-3 font-mono text-[11px] font-medium tracking-wider text-slate-300 uppercase shadow-[inset_0_1px_0_rgba(255,255,255,0.05)] backdrop-blur-md transition-all duration-200 hover:border-system-secondary/45 hover:text-system-secondary active:scale-95"
             >
               <Layers className="h-3.5 w-3.5" aria-hidden="true" />
               DOMAINS{categoriesCount > 0 ? ` (${categoriesCount})` : ''}
@@ -80,7 +80,7 @@ export function SelfEsteemView({
       <div
         role="tablist"
         aria-label="Self-Esteem Engine Sections"
-        className="grid grid-cols-2 gap-1.5 rounded-xl border border-system-border bg-system-surface p-1.5"
+        className="grid grid-cols-2 gap-1.5 rounded-xl border border-white/[0.08] bg-[#0F131F]/80 p-1.5 shadow-[inset_0_1px_0_rgba(255,255,255,0.06)] backdrop-blur-md"
       >
         <button
           type="button"

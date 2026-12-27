@@ -35,7 +35,7 @@ export function EvidenceCard({ entry, category = null }: EvidenceCardProps) {
   };
 
   return (
-    <article className="relative overflow-hidden rounded-xl border border-system-border bg-system-surface/95 shadow-[0_8px_28px_rgba(0,0,0,0.4)] transition-colors duration-200 hover:border-system-secondary/35">
+    <article className="relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0F131F]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_28px_rgba(0,0,0,0.44)] backdrop-blur-md transition-all duration-200 hover:border-system-secondary/35 hover:bg-[#131827]/85">
       {/* Subtle Top Purple Illumination Hairline */}
       <span
         aria-hidden="true"
@@ -97,7 +97,7 @@ export function EvidenceCard({ entry, category = null }: EvidenceCardProps) {
               type="button"
               onClick={() => setIsConfirmingDelete(false)}
               disabled={isDeleting}
-              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-system-border bg-system-bg px-3 font-mono text-xs font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-slate-600 hover:text-slate-100"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/[0.08] bg-system-bg px-3 font-mono text-xs font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-slate-600 hover:text-slate-100"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               CANCEL

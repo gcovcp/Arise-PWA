@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Check, Pencil, Trash2, X } from 'lucide-react';
+import { Check, ChevronRight, Pencil, Trash2, X } from 'lucide-react';
 import { CategoryBadge, SystemBadge } from '../../components';
 import { archiveHabit, toggleHabitCompletion } from '../../db';
 import type { Category, Habit } from '../../types';
@@ -70,7 +70,7 @@ export function HabitCard({
         ? 'border-system-success/65 bg-system-success/15 text-system-success shadow-[0_0_14px_rgba(16,185,129,0.2)] hover:bg-system-success/25'
         : isCompletedToday
           ? 'border-system-primary bg-system-primary/18 text-system-primary shadow-[0_0_16px_rgba(0,229,255,0.28)]'
-          : 'border-system-border bg-system-bg/80 text-slate-500 hover:border-system-primary/65 hover:text-system-primary';
+          : 'border-white/[0.1] bg-system-bg/80 text-slate-500 hover:border-system-primary/65 hover:text-system-primary';
 
   return (
     <article
@@ -79,10 +79,12 @@ export function HabitCard({
           onOpenDetail(habit);
         }
       }}
-      className={`relative cursor-pointer overflow-hidden rounded-xl border transition-all duration-200 ${
+      className={`group relative cursor-pointer overflow-hidden rounded-xl border backdrop-blur-md transition-all duration-200 ${
+        !isConfirmingArchive ? 'active:scale-[0.985]' : ''
+      } ${
         isExecuted
-          ? 'border-system-success/55 bg-gradient-to-br from-system-success/[0.09] via-system-surface/95 to-system-surface/95 shadow-[0_0_24px_rgba(16,185,129,0.14)]'
-          : 'border-system-border bg-system-surface/95 shadow-[0_8px_28px_rgba(0,0,0,0.4)] hover:border-system-primary/35'
+          ? 'border-emerald-400/40 border-l-2 border-l-emerald-400 bg-gradient-to-br from-system-success/[0.1] via-[#0F131F]/85 to-[#0F131F]/85 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_0_24px_rgba(16,185,129,0.14)]'
+          : 'border-white/[0.08] bg-[#0F131F]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_8px_28px_rgba(0,0,0,0.44)] hover:border-system-primary/35 hover:bg-[#131827]/85'
       }`}
     >
       {/* Top Illumination Hairline */}
@@ -93,17 +95,9 @@ export function HabitCard({
             ? 'bg-gradient-to-r from-transparent via-system-success/80 to-transparent opacity-100'
             : isCompletedToday
               ? 'bg-gradient-to-r from-transparent via-system-primary/65 to-transparent opacity-100'
-              : 'bg-gradient-to-r from-transparent via-system-primary/40 to-transparent opacity-0'
+              : 'bg-gradient-to-r from-transparent via-system-primary/40 to-transparent opacity-0 group-hover:opacity-100'
         }`}
       />
-
-      {/* Left Executed Accent Rail */}
-      {isExecuted && (
-        <span
-          aria-hidden="true"
-          className="pointer-events-none absolute inset-y-0 left-0 w-1 bg-system-success shadow-[0_0_12px_#10B981]"
-        />
-      )}
 
       <div className="flex items-start gap-3 p-4 sm:gap-3.5 sm:p-5">
         {/* Primary Touch Target: Complete Action for Today (>= 48x48px) */}
@@ -177,13 +171,17 @@ export function HabitCard({
                 e.stopPropagation();
                 onOpenDetail(habit);
               }}
-              className={`cursor-pointer text-left transition-colors duration-200 focus:outline-none focus-visible:underline ${
+              className={`inline-flex max-w-full cursor-pointer items-center gap-1 text-left transition-colors duration-200 focus:outline-none focus-visible:underline ${
                 isExecuted
                   ? 'text-slate-400 line-through decoration-system-success/45'
-                  : 'text-slate-100 hover:text-system-primary'
+                  : 'text-slate-100 group-hover:text-system-primary'
               }`}
             >
-              {habit.name}
+              <span className="break-words">{habit.name}</span>
+              <ChevronRight
+                aria-hidden="true"
+                className="h-4 w-4 shrink-0 text-slate-500 transition-all duration-200 group-hover:translate-x-0.5 group-hover:text-system-primary"
+              />
             </button>
           </h2>
 
@@ -248,7 +246,7 @@ export function HabitCard({
                 setIsConfirmingArchive(false);
               }}
               disabled={isArchiving}
-              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-system-border bg-system-bg px-3 font-mono text-xs font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-slate-600 hover:text-slate-100"
+              className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-white/[0.08] bg-system-bg px-3 font-mono text-xs font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-slate-600 hover:text-slate-100"
             >
               <X className="h-3.5 w-3.5" aria-hidden="true" />
               CANCEL

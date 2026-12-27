@@ -11,11 +11,11 @@ export interface SystemCardProps extends HTMLAttributes<HTMLDivElement> {
 const ACCENT_TOP_LINE: Record<SystemAccent, string> = {
   none: '',
   primary:
-    'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-system-primary/70 before:to-transparent',
+    'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-system-primary/75 before:to-transparent',
   secondary:
-    'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-system-secondary/70 before:to-transparent',
+    'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-system-secondary/75 before:to-transparent',
   success:
-    'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-system-success/70 before:to-transparent',
+    'before:absolute before:inset-x-0 before:top-0 before:h-px before:bg-gradient-to-r before:from-transparent before:via-system-success/75 before:to-transparent',
 };
 
 const CORNER_COLOR: Record<SystemAccent, string> = {
@@ -36,7 +36,7 @@ export function SystemCard({
 
   return (
     <div
-      className={`relative overflow-hidden rounded-lg border border-system-border bg-system-surface/95 shadow-[0_8px_32px_rgba(0,0,0,0.45)] ${ACCENT_TOP_LINE[accent]} ${className}`}
+      className={`relative overflow-hidden rounded-xl border border-white/[0.08] bg-[#0F131F]/80 shadow-[inset_0_1px_0_rgba(255,255,255,0.06),0_10px_32px_rgba(0,0,0,0.48)] backdrop-blur-md transition-all duration-200 ${ACCENT_TOP_LINE[accent]} ${className}`}
       {...rest}
     >
       {hudCorners && (
