@@ -11,6 +11,7 @@ export interface HabitCardProps {
   isCompletedToday: boolean;
   weeklyCount: number;
   onEdit: (habit: Habit) => void;
+  onOpenDetail: (habit: Habit) => void;
 }
 
 export function HabitCard({
@@ -20,6 +21,7 @@ export function HabitCard({
   isCompletedToday,
   weeklyCount,
   onEdit,
+  onOpenDetail,
 }: HabitCardProps) {
   const [isToggling, setIsToggling] = useState(false);
   const [isConfirmingArchive, setIsConfirmingArchive] = useState(false);
@@ -72,10 +74,15 @@ export function HabitCard({
 
   return (
     <article
-      className={`relative overflow-hidden rounded-xl border transition-all duration-200 ${
+      onClick={() => {
+        if (!isConfirmingArchive) {
+          onOpenDetail(habit);
+        }
+      }}
+      className={`relative cursor-pointer overflow-hidden rounded-xl border transition-all duration-200 ${
         isExecuted
           ? 'border-system-success/55 bg-gradient-to-br from-system-success/[0.09] via-system-surface/95 to-system-surface/95 shadow-[0_0_24px_rgba(16,185,129,0.14)]'
-          : 'border-system-border bg-system-surface/95 shadow-[0_8px_28px_rgba(0,0,0,0.4)] hover:border-system-primary/30'
+          : 'border-system-border bg-system-surface/95 shadow-[0_8px_28px_rgba(0,0,0,0.4)] hover:border-system-primary/35'
       }`}
     >
       {/* Top Illumination Hairline */}
@@ -102,7 +109,10 @@ export function HabitCard({
         {/* Primary Touch Target: Complete Action for Today (>= 48x48px) */}
         <button
           type="button"
-          onClick={handleToggleCompletion}
+          onClick={(e) => {
+            e.stopPropagation();
+            void handleToggleCompletion();
+          }}
           disabled={isToggling}
           aria-pressed={isCompletedToday}
           aria-label={
@@ -121,7 +131,7 @@ export function HabitCard({
           />
         </button>
 
-        {/* Protocol Metadata & Title */}
+        {/* Tappable Main Content Area (opens ProtocolDetailView) */}
         <div className="min-w-0 flex-1 pt-0.5">
           <div className="mb-1.5 flex flex-wrap items-center gap-1.5 sm:gap-2">
             {category && <CategoryBadge category={category} />}
@@ -160,14 +170,21 @@ export function HabitCard({
             )}
           </div>
 
-          <h2
-            className={`font-mono text-base leading-snug font-semibold tracking-wide break-words transition-colors duration-200 ${
-              isExecuted
-                ? 'text-slate-400 line-through decoration-system-success/45'
-                : 'text-slate-100'
-            }`}
-          >
-            {habit.name}
+          <h2 className="font-mono text-base leading-snug font-semibold tracking-wide break-words">
+            <button
+              type="button"
+              onClick={(e) => {
+                e.stopPropagation();
+                onOpenDetail(habit);
+              }}
+              className={`cursor-pointer text-left transition-colors duration-200 focus:outline-none focus-visible:underline ${
+                isExecuted
+                  ? 'text-slate-400 line-through decoration-system-success/45'
+                  : 'text-slate-100 hover:text-system-primary'
+              }`}
+            >
+              {habit.name}
+            </button>
           </h2>
 
           {habit.description && (
@@ -186,7 +203,10 @@ export function HabitCard({
           <div className="-mr-1 flex shrink-0 items-center">
             <button
               type="button"
-              onClick={() => onEdit(habit)}
+              onClick={(e) => {
+                e.stopPropagation();
+                onEdit(habit);
+              }}
               aria-label={`Edit protocol ${habit.name}`}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-slate-400 transition-colors hover:bg-system-primary/10 hover:text-system-primary active:bg-system-primary/15"
             >
@@ -195,7 +215,10 @@ export function HabitCard({
 
             <button
               type="button"
-              onClick={() => setIsConfirmingArchive(true)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsConfirmingArchive(true);
+              }}
               aria-label={`Archive protocol ${habit.name}`}
               className="flex h-11 w-11 cursor-pointer items-center justify-center rounded-lg text-system-destructive/65 transition-colors hover:bg-system-destructive/10 hover:text-system-destructive active:bg-system-destructive/15"
             >
@@ -210,6 +233,7 @@ export function HabitCard({
         <div
           role="group"
           aria-label={`Confirm archiving ${habit.name}`}
+          onClick={(e) => e.stopPropagation()}
           className="flex items-center justify-between gap-3 border-t border-system-destructive/25 bg-system-destructive/[0.06] px-4 py-2.5 sm:px-5"
         >
           <span className="font-mono text-xs tracking-wider text-system-destructive uppercase">
@@ -219,7 +243,10 @@ export function HabitCard({
           <div className="flex items-center gap-2">
             <button
               type="button"
-              onClick={() => setIsConfirmingArchive(false)}
+              onClick={(e) => {
+                e.stopPropagation();
+                setIsConfirmingArchive(false);
+              }}
               disabled={isArchiving}
               className="inline-flex min-h-11 min-w-11 cursor-pointer items-center justify-center gap-1 rounded-lg border border-system-border bg-system-bg px-3 font-mono text-xs font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-slate-600 hover:text-slate-100"
             >
@@ -229,7 +256,10 @@ export function HabitCard({
 
             <button
               type="button"
-              onClick={handleConfirmArchive}
+              onClick={(e) => {
+                e.stopPropagation();
+                void handleConfirmArchive();
+              }}
               disabled={isArchiving}
               className="inline-flex min-h-11 cursor-pointer items-center justify-center gap-1.5 rounded-lg border border-system-destructive/50 bg-system-destructive/15 px-3.5 font-mono text-xs font-semibold tracking-wider text-system-destructive uppercase transition-colors hover:bg-system-destructive/25 active:scale-95 disabled:opacity-50"
             >

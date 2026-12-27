@@ -84,6 +84,14 @@ export async function deleteCategory(id: number): Promise<void> {
 // Habits (Protocols) CRUD
 // ---------------------------------------------------------------------------
 
+export async function getHabitById(id: number): Promise<Habit | undefined> {
+  return ariseDb.habits.get(id);
+}
+
+export async function getAllHabits(): Promise<Habit[]> {
+  return ariseDb.habits.orderBy('createdAt').toArray();
+}
+
 export async function getActiveHabits(): Promise<Habit[]> {
   return ariseDb.habits
     .orderBy('createdAt')
@@ -217,6 +225,14 @@ export async function getLogsByDateRange(
     .toArray();
 }
 
+export async function getLogsByHabitId(habitId: number): Promise<HabitLog[]> {
+  return ariseDb.habitLogs.where('habitId').equals(habitId).toArray();
+}
+
+export async function getAllHabitLogs(): Promise<HabitLog[]> {
+  return ariseDb.habitLogs.toArray();
+}
+
 // ---------------------------------------------------------------------------
 // Self-Esteem (Evidence & Daily Reflections) CRUD
 // ---------------------------------------------------------------------------
@@ -306,6 +322,8 @@ export const categoriesRepository = {
 };
 
 export const habitsRepository = {
+  getHabitById,
+  getAllHabits,
   getActiveHabits,
   getArchivedHabits,
   createHabit,
@@ -316,6 +334,8 @@ export const habitsRepository = {
   toggleHabitCompletion,
   getLogsByDate,
   getLogsByDateRange,
+  getLogsByHabitId,
+  getAllHabitLogs,
 };
 
 export const selfEsteemRepository = {

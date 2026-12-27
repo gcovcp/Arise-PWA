@@ -1,6 +1,6 @@
 import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Archive, Layers, Plus, Terminal } from 'lucide-react';
+import { Archive, History, Layers, Plus, Terminal } from 'lucide-react';
 import {
   CategoryManagerModal,
   DomainFilterBar,
@@ -26,12 +26,16 @@ import { HabitCard } from './HabitCard';
 export interface ProtocolsViewProps {
   onOpenAddProtocol: () => void;
   onEditProtocol: (habit: Habit) => void;
+  onOpenProtocolDetail: (habit: Habit) => void;
+  onOpenHistory: () => void;
   onOpenArchiveVault: () => void;
 }
 
 export function ProtocolsView({
   onOpenAddProtocol,
   onEditProtocol,
+  onOpenProtocolDetail,
+  onOpenHistory,
   onOpenArchiveVault,
 }: ProtocolsViewProps) {
   const today = useTodayDate();
@@ -135,8 +139,17 @@ export function ProtocolsView({
           </SystemBadge>
         </div>
 
-        {/* Utility Action Strip: DOMAINS & ARCHIVE VAULT (>= 44px touch targets) */}
+        {/* Utility Action Strip: HISTORY, DOMAINS & ARCHIVE VAULT (>= 44px touch targets) */}
         <div className="flex flex-wrap items-center gap-2 pt-0.5">
+          <button
+            type="button"
+            onClick={onOpenHistory}
+            className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-system-border bg-system-surface px-3 font-mono text-[11px] font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-system-primary/45 hover:text-system-primary active:scale-95"
+          >
+            <History className="h-3.5 w-3.5" aria-hidden="true" />
+            HISTORY
+          </button>
+
           <button
             type="button"
             onClick={() => setIsDomainModalOpen(true)}
@@ -200,6 +213,7 @@ export function ProtocolsView({
               isCompletedToday={completedTodayIds.has(habit.id)}
               weeklyCount={weeklyCountsByHabit.get(habit.id) ?? 0}
               onEdit={onEditProtocol}
+              onOpenDetail={onOpenProtocolDetail}
             />
           ))}
         </div>

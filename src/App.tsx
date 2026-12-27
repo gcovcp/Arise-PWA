@@ -2,6 +2,8 @@ import { useState } from 'react';
 import { AppShell } from './components';
 import {
   ArchiveVaultView,
+  ExecutionHistoryView,
+  ProtocolDetailView,
   ProtocolFormView,
   ProtocolsView,
 } from './features/habits';
@@ -15,7 +17,9 @@ import type { AppSectionId, Habit } from './types';
 type ProtocolsSubView =
   | { kind: 'dashboard' }
   | { kind: 'create' }
-  | { kind: 'edit'; habit: Habit }
+  | { kind: 'detail'; habit: Habit }
+  | { kind: 'edit'; habit: Habit; returnTo: 'dashboard' | 'detail' }
+  | { kind: 'history' }
   | { kind: 'archive' };
 
 export default function App() {
@@ -48,12 +52,41 @@ export default function App() {
             onBack={() => setProtocolsSubView({ kind: 'dashboard' })}
             onSaved={() => setProtocolsSubView({ kind: 'dashboard' })}
           />
+        ) : protocolsSubView.kind === 'detail' ? (
+          <ProtocolDetailView
+            key={protocolsSubView.habit.id}
+            initialHabit={protocolsSubView.habit}
+            onBack={() => setProtocolsSubView({ kind: 'dashboard' })}
+            onEdit={(habit) =>
+              setProtocolsSubView({
+                kind: 'edit',
+                habit,
+                returnTo: 'detail',
+              })
+            }
+          />
         ) : protocolsSubView.kind === 'edit' ? (
           <ProtocolFormView
             key={protocolsSubView.habit.id}
             initialHabit={protocolsSubView.habit}
+            onBack={() =>
+              setProtocolsSubView(
+                protocolsSubView.returnTo === 'detail'
+                  ? { kind: 'detail', habit: protocolsSubView.habit }
+                  : { kind: 'dashboard' },
+              )
+            }
+            onSaved={() =>
+              setProtocolsSubView(
+                protocolsSubView.returnTo === 'detail'
+                  ? { kind: 'detail', habit: protocolsSubView.habit }
+                  : { kind: 'dashboard' },
+              )
+            }
+          />
+        ) : protocolsSubView.kind === 'history' ? (
+          <ExecutionHistoryView
             onBack={() => setProtocolsSubView({ kind: 'dashboard' })}
-            onSaved={() => setProtocolsSubView({ kind: 'dashboard' })}
           />
         ) : protocolsSubView.kind === 'archive' ? (
           <ArchiveVaultView
@@ -63,8 +96,16 @@ export default function App() {
           <ProtocolsView
             onOpenAddProtocol={() => setProtocolsSubView({ kind: 'create' })}
             onEditProtocol={(habit) =>
-              setProtocolsSubView({ kind: 'edit', habit })
+              setProtocolsSubView({
+                kind: 'edit',
+                habit,
+                returnTo: 'dashboard',
+              })
             }
+            onOpenProtocolDetail={(habit) =>
+              setProtocolsSubView({ kind: 'detail', habit })
+            }
+            onOpenHistory={() => setProtocolsSubView({ kind: 'history' })}
             onOpenArchiveVault={() => setProtocolsSubView({ kind: 'archive' })}
           />
         )
