@@ -19,6 +19,34 @@ export function parseLocalDate(isoDate: string): Date {
 }
 
 /**
+ * Returns the Monday–Sunday local calendar week bounds (`YYYY-MM-DD`)
+ * containing `referenceDate`.
+ */
+export function getCurrentWeekRange(referenceDate: Date = new Date()): {
+  start: string;
+  end: string;
+} {
+  const dayOfWeek = referenceDate.getDay(); // 0 (Sun) .. 6 (Sat)
+  const diffToMonday = dayOfWeek === 0 ? -6 : 1 - dayOfWeek;
+
+  const monday = new Date(
+    referenceDate.getFullYear(),
+    referenceDate.getMonth(),
+    referenceDate.getDate() + diffToMonday,
+  );
+  const sunday = new Date(
+    monday.getFullYear(),
+    monday.getMonth(),
+    monday.getDate() + 6,
+  );
+
+  return {
+    start: getLocalDateString(monday),
+    end: getLocalDateString(sunday),
+  };
+}
+
+/**
  * Formats a `YYYY-MM-DD` local date string into a tactical System header label,
  * e.g. `WED // DEC 23, 2026`.
  */

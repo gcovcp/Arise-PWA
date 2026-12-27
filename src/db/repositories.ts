@@ -10,6 +10,17 @@ import type {
 } from '../types';
 import { ariseDb } from './ariseDb';
 
+function normalizeWeeklyTarget(
+  frequency: Habit['frequency'],
+  weeklyTarget?: number,
+): number {
+  if (frequency !== 'WEEKLY') return 1;
+  if (typeof weeklyTarget !== 'number' || !Number.isFinite(weeklyTarget)) {
+    return 1;
+  }
+  return Math.max(1, Math.min(6, Math.round(weeklyTarget)));
+}
+
 // ---------------------------------------------------------------------------
 // Categories CRUD
 // ---------------------------------------------------------------------------
@@ -29,8 +40,44 @@ export async function createCategory(
   return { id, ...record };
 }
 
+export async function updateCategory(
+  id: number,
+  updates: Partial<CreateCategoryInput>,
+): Promise<void> {
+  await ariseDb.transaction('rw', ariseDb.categories, async () => {
+    const existing = await ariseDb.categories.get(id);
+    if (!existing) return;
+
+    await ariseDb.categories.put({
+      ...existing,
+      name: updates.name !== undefined ? updates.name.trim() : existing.name,
+      color: updates.color ?? existing.color,
+    });
+  });
+}
+
+/**
+ * Deletes a category and atomically clears `categoryId` (`null`) on all
+ * referencing `habits` and `evidenceEntries` so no orphaned references remain.
+ */
 export async function deleteCategory(id: number): Promise<void> {
-  await ariseDb.categories.delete(id);
+  await ariseDb.transaction(
+    'rw',
+    [ariseDb.categories, ariseDb.habits, ariseDb.evidenceEntries],
+    async () => {
+      await Promise.all([
+        ariseDb.habits
+          .where('categoryId')
+          .equals(id)
+          .modify({ categoryId: null }),
+        ariseDb.evidenceEntries
+          .where('categoryId')
+          .equals(id)
+          .modify({ categoryId: null }),
+      ]);
+      await ariseDb.categories.delete(id);
+    },
+  );
 }
 
 // ---------------------------------------------------------------------------
@@ -44,12 +91,21 @@ export async function getActiveHabits(): Promise<Habit[]> {
     .toArray();
 }
 
+export async function getArchivedHabits(): Promise<Habit[]> {
+  return ariseDb.habits
+    .orderBy('createdAt')
+    .reverse()
+    .filter((habit) => Boolean(habit.isArchived))
+    .toArray();
+}
+
 export async function createHabit(input: CreateHabitInput): Promise<Habit> {
   const record: Omit<Habit, 'id'> = {
     name: input.name.trim(),
     description: input.description?.trim() || undefined,
     categoryId: input.categoryId ?? null,
     frequency: input.frequency,
+    weeklyTarget: normalizeWeeklyTarget(input.frequency, input.weeklyTarget),
     difficulty: input.difficulty,
     statType: input.statType,
     isMandatoryDaily: input.isMandatoryDaily,
@@ -60,8 +116,63 @@ export async function createHabit(input: CreateHabitInput): Promise<Habit> {
   return { id, ...record };
 }
 
+export async function updateHabit(
+  id: number,
+  updates: Partial<CreateHabitInput>,
+): Promise<void> {
+  await ariseDb.transaction('rw', ariseDb.habits, async () => {
+    const existing = await ariseDb.habits.get(id);
+    if (!existing) return;
+
+    const nextFrequency = updates.frequency ?? existing.frequency;
+    const rawTarget =
+      updates.weeklyTarget !== undefined
+        ? updates.weeklyTarget
+        : existing.weeklyTarget;
+
+    const updated: Habit = {
+      ...existing,
+      name: updates.name !== undefined ? updates.name.trim() : existing.name,
+      description:
+        'description' in updates
+          ? updates.description?.trim() || undefined
+          : existing.description,
+      categoryId:
+        'categoryId' in updates
+          ? (updates.categoryId ?? null)
+          : existing.categoryId,
+      frequency: nextFrequency,
+      weeklyTarget: normalizeWeeklyTarget(nextFrequency, rawTarget),
+      difficulty: updates.difficulty ?? existing.difficulty,
+      statType:
+        'statType' in updates ? updates.statType : existing.statType,
+      isMandatoryDaily:
+        'isMandatoryDaily' in updates
+          ? updates.isMandatoryDaily
+          : existing.isMandatoryDaily,
+    };
+
+    await ariseDb.habits.put(updated);
+  });
+}
+
 export async function archiveHabit(habitId: number): Promise<void> {
   await ariseDb.habits.update(habitId, { isArchived: true });
+}
+
+export async function restoreHabit(habitId: number): Promise<void> {
+  await ariseDb.habits.update(habitId, { isArchived: false });
+}
+
+export async function permanentlyDeleteHabit(habitId: number): Promise<void> {
+  await ariseDb.transaction(
+    'rw',
+    [ariseDb.habits, ariseDb.habitLogs],
+    async () => {
+      await ariseDb.habitLogs.where('habitId').equals(habitId).delete();
+      await ariseDb.habits.delete(habitId);
+    },
+  );
 }
 
 /**
@@ -94,6 +205,16 @@ export async function toggleHabitCompletion(
 
 export async function getLogsByDate(date: string): Promise<HabitLog[]> {
   return ariseDb.habitLogs.where('completedDate').equals(date).toArray();
+}
+
+export async function getLogsByDateRange(
+  startDate: string,
+  endDate: string,
+): Promise<HabitLog[]> {
+  return ariseDb.habitLogs
+    .where('completedDate')
+    .between(startDate, endDate, true, true)
+    .toArray();
 }
 
 // ---------------------------------------------------------------------------
@@ -180,15 +301,21 @@ export async function getAllReflections(): Promise<DailyReflection[]> {
 export const categoriesRepository = {
   getCategories,
   createCategory,
+  updateCategory,
   deleteCategory,
 };
 
 export const habitsRepository = {
   getActiveHabits,
+  getArchivedHabits,
   createHabit,
+  updateHabit,
   archiveHabit,
+  restoreHabit,
+  permanentlyDeleteHabit,
   toggleHabitCompletion,
   getLogsByDate,
+  getLogsByDateRange,
 };
 
 export const selfEsteemRepository = {

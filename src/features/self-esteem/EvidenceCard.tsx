@@ -1,15 +1,16 @@
 import { useEffect, useState } from 'react';
 import { Award, Trash2, X } from 'lucide-react';
-import { SystemBadge } from '../../components';
+import { CategoryBadge, SystemBadge } from '../../components';
 import { deleteEvidenceEntry } from '../../db';
-import type { EvidenceEntry } from '../../types';
+import type { Category, EvidenceEntry } from '../../types';
 import { formatShortSystemDate } from '../../utils/dateUtils';
 
 export interface EvidenceCardProps {
   entry: EvidenceEntry;
+  category?: Category | null;
 }
 
-export function EvidenceCard({ entry }: EvidenceCardProps) {
+export function EvidenceCard({ entry, category = null }: EvidenceCardProps) {
   const [isConfirmingDelete, setIsConfirmingDelete] = useState(false);
   const [isDeleting, setIsDeleting] = useState(false);
 
@@ -53,6 +54,7 @@ export function EvidenceCard({ entry }: EvidenceCardProps) {
             <SystemBadge variant="milestone">
               {formatShortSystemDate(entry.date)}
             </SystemBadge>
+            {category && <CategoryBadge category={category} />}
           </div>
 
           <h2 className="font-mono text-base leading-snug font-semibold tracking-wide break-words text-slate-100">

@@ -1,12 +1,20 @@
 import { useEffect, useState, type FormEvent } from 'react';
-import { ArrowLeft, Zap } from 'lucide-react';
-import { createHabit } from '../../db';
-import type { HabitDifficulty, HabitFrequency } from '../../types';
+import { useLiveQuery } from 'dexie-react-hooks';
+import { ArrowLeft, Save, Zap } from 'lucide-react';
+import { CategoryManagerModal, DomainChipSelector } from '../../components';
+import { createHabit, getCategories, updateHabit } from '../../db';
+import type { Habit, HabitDifficulty, HabitFrequency } from '../../types';
 
-export interface AddProtocolViewProps {
+export interface ProtocolFormViewProps {
+  /**
+   * When provided, opens the form in Edit mode (`MODIFY PROTOCOL`).
+   */
+  initialHabit?: Habit | null;
   onBack: () => void;
-  onCreated: () => void;
+  onSaved: () => void;
 }
+
+export type AddProtocolViewProps = ProtocolFormViewProps;
 
 const FREQUENCY_OPTIONS: {
   value: HabitFrequency;
@@ -14,8 +22,10 @@ const FREQUENCY_OPTIONS: {
   sublabel: string;
 }[] = [
   { value: 'DAILY', label: 'DAILY', sublabel: 'Every cycle' },
-  { value: 'WEEKLY', label: 'WEEKLY', sublabel: 'Weekly target' },
+  { value: 'WEEKLY', label: 'WEEKLY', sublabel: '1x–6x per week' },
 ];
+
+const WEEKLY_TARGET_OPTIONS = [1, 2, 3, 4, 5, 6] as const;
 
 const DIFFICULTY_OPTIONS: {
   value: HabitDifficulty;
@@ -27,19 +37,47 @@ const DIFFICULTY_OPTIONS: {
   { value: 'HARD', label: 'HARD', tier: 'TIER III' },
 ];
 
-export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
-  const [name, setName] = useState('');
-  const [description, setDescription] = useState('');
-  const [frequency, setFrequency] = useState<HabitFrequency>('DAILY');
-  const [difficulty, setDifficulty] = useState<HabitDifficulty>('MEDIUM');
+export function ProtocolFormView({
+  initialHabit = null,
+  onBack,
+  onSaved,
+}: ProtocolFormViewProps) {
+  const isEditing = Boolean(initialHabit);
+  const categories = useLiveQuery(() => getCategories(), []);
+
+  const [name, setName] = useState(() => initialHabit?.name ?? '');
+  const [description, setDescription] = useState(
+    () => initialHabit?.description ?? '',
+  );
+  const [categoryId, setCategoryId] = useState<number | null>(
+    () => initialHabit?.categoryId ?? null,
+  );
+  const [frequency, setFrequency] = useState<HabitFrequency>(
+    () => initialHabit?.frequency ?? 'DAILY',
+  );
+  const [weeklyTarget, setWeeklyTarget] = useState<number>(() => {
+    const raw = initialHabit?.weeklyTarget ?? 1;
+    return Math.max(1, Math.min(6, raw));
+  });
+  const [difficulty, setDifficulty] = useState<HabitDifficulty>(
+    () => initialHabit?.difficulty ?? 'MEDIUM',
+  );
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isDomainModalOpen, setIsDomainModalOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   const trimmedName = name.trim();
+
+  const resolvedCategoryId =
+    categoryId !== null &&
+    (categories === undefined ||
+      categories.some((cat) => cat.id === categoryId))
+      ? categoryId
+      : null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -52,13 +90,21 @@ export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
     setIsSubmitting(true);
     setValidationError(null);
     try {
-      await createHabit({
+      const payload = {
         name: trimmedName,
         description: description.trim() || undefined,
+        categoryId: resolvedCategoryId,
         frequency,
+        weeklyTarget: frequency === 'WEEKLY' ? weeklyTarget : 1,
         difficulty,
-      });
-      onCreated();
+      };
+
+      if (initialHabit) {
+        await updateHabit(initialHabit.id, payload);
+      } else {
+        await createHabit(payload);
+      }
+      onSaved();
     } finally {
       setIsSubmitting(false);
     }
@@ -79,10 +125,12 @@ export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
 
         <div className="min-w-0">
           <div className="font-mono text-[10px] tracking-[0.2em] text-system-primary/80 uppercase">
-            SYSTEM // NEW DIRECTIVE
+            {isEditing
+              ? 'SYSTEM // MODIFY DIRECTIVE'
+              : 'SYSTEM // NEW DIRECTIVE'}
           </div>
           <h1 className="truncate font-mono text-base font-bold tracking-wider text-slate-100 uppercase sm:text-lg">
-            INITIALIZE PROTOCOL
+            {isEditing ? 'MODIFY PROTOCOL' : 'INITIALIZE PROTOCOL'}
           </h1>
         </div>
       </header>
@@ -108,7 +156,7 @@ export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
               name="name"
               type="text"
               required
-              autoFocus
+              autoFocus={!isEditing}
               autoComplete="off"
               enterKeyHint="next"
               maxLength={100}
@@ -151,6 +199,13 @@ export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
             />
           </div>
 
+          {/* Optional Domain Chip Selector */}
+          <DomainChipSelector
+            selectedCategoryId={resolvedCategoryId}
+            onSelectCategoryId={setCategoryId}
+            onOpenManageDomains={() => setIsDomainModalOpen(true)}
+          />
+
           {/* Frequency Selector */}
           <fieldset className="space-y-2.5">
             <legend className="font-mono text-xs font-semibold tracking-wider text-slate-300 uppercase">
@@ -186,6 +241,41 @@ export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
               })}
             </div>
           </fieldset>
+
+          {/* Weekly Target Selector (1x to 6x per Monday-Sunday week) */}
+          {frequency === 'WEEKLY' && (
+            <fieldset className="space-y-2.5">
+              <div className="flex items-center justify-between">
+                <legend className="font-mono text-xs font-semibold tracking-wider text-slate-300 uppercase">
+                  WEEKLY TARGET (MON&ndash;SUN)
+                </legend>
+                <span className="font-mono text-[11px] font-semibold tracking-wider text-system-primary uppercase">
+                  {weeklyTarget}X / WEEK
+                </span>
+              </div>
+
+              <div className="grid grid-cols-6 gap-2">
+                {WEEKLY_TARGET_OPTIONS.map((count) => {
+                  const isSelected = weeklyTarget === count;
+                  return (
+                    <button
+                      key={count}
+                      type="button"
+                      aria-pressed={isSelected}
+                      onClick={() => setWeeklyTarget(count)}
+                      className={`flex min-h-12 cursor-pointer items-center justify-center rounded-xl border font-mono text-sm font-bold tracking-wider transition-all duration-150 active:scale-95 ${
+                        isSelected
+                          ? 'border-system-primary bg-system-primary/15 text-system-primary shadow-[0_0_18px_rgba(0,229,255,0.16)]'
+                          : 'border-system-border bg-system-surface text-slate-400 hover:border-slate-700 hover:text-slate-200'
+                      }`}
+                    >
+                      {count}x
+                    </button>
+                  );
+                })}
+              </div>
+            </fieldset>
+          )}
 
           {/* Difficulty Selector */}
           <fieldset className="space-y-2.5">
@@ -224,18 +314,34 @@ export function AddProtocolView({ onBack, onCreated }: AddProtocolViewProps) {
           </fieldset>
         </div>
 
-        {/* Sticky Bottom Execute Action */}
+        {/* Sticky Bottom Execute / Update Action */}
         <div className="sticky bottom-0 z-20 border-t border-system-border bg-system-bg/95 px-4 pt-3 pb-[calc(1rem+env(safe-area-inset-bottom))] backdrop-blur-md sm:px-6 md:rounded-b-xl md:bg-system-surface/95 md:pb-4">
           <button
             type="submit"
             disabled={isSubmitting || !trimmedName}
             className="flex min-h-[52px] w-full cursor-pointer items-center justify-center gap-2 rounded-xl bg-system-primary px-6 font-mono text-sm font-bold tracking-[0.2em] text-[#0A0A0F] uppercase shadow-[0_0_24px_rgba(0,229,255,0.35)] transition-all duration-150 hover:brightness-110 active:scale-[0.99] disabled:cursor-not-allowed disabled:opacity-40 disabled:shadow-none"
           >
-            <Zap className="h-4 w-4 fill-current" aria-hidden="true" />
-            {isSubmitting ? 'INITIALIZING...' : 'EXECUTE'}
+            {isEditing ? (
+              <>
+                <Save className="h-4 w-4" aria-hidden="true" />
+                {isSubmitting ? 'UPDATING...' : 'UPDATE PROTOCOL'}
+              </>
+            ) : (
+              <>
+                <Zap className="h-4 w-4 fill-current" aria-hidden="true" />
+                {isSubmitting ? 'INITIALIZING...' : 'EXECUTE'}
+              </>
+            )}
           </button>
         </div>
       </form>
+
+      <CategoryManagerModal
+        isOpen={isDomainModalOpen}
+        onClose={() => setIsDomainModalOpen(false)}
+      />
     </div>
   );
 }
+
+export const AddProtocolView = ProtocolFormView;

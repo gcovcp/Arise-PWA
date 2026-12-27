@@ -1,6 +1,8 @@
 import { useEffect, useState, type FormEvent } from 'react';
+import { useLiveQuery } from 'dexie-react-hooks';
 import { ArrowLeft, ShieldCheck } from 'lucide-react';
-import { createEvidenceEntry } from '../../db';
+import { CategoryManagerModal, DomainChipSelector } from '../../components';
+import { createEvidenceEntry, getCategories } from '../../db';
 import { getLocalDateString } from '../../utils/dateUtils';
 
 export interface AddEvidenceViewProps {
@@ -9,17 +11,28 @@ export interface AddEvidenceViewProps {
 }
 
 export function AddEvidenceView({ onBack, onCreated }: AddEvidenceViewProps) {
+  const categories = useLiveQuery(() => getCategories(), []);
+
   const [title, setTitle] = useState('');
   const [description, setDescription] = useState('');
+  const [categoryId, setCategoryId] = useState<number | null>(null);
   const [date, setDate] = useState<string>(() => getLocalDateString());
   const [isSubmitting, setIsSubmitting] = useState(false);
   const [validationError, setValidationError] = useState<string | null>(null);
+  const [isDomainModalOpen, setIsDomainModalOpen] = useState(false);
 
   useEffect(() => {
     window.scrollTo(0, 0);
   }, []);
 
   const trimmedTitle = title.trim();
+
+  const resolvedCategoryId =
+    categoryId !== null &&
+    (categories === undefined ||
+      categories.some((cat) => cat.id === categoryId))
+      ? categoryId
+      : null;
 
   const handleSubmit = async (event: FormEvent<HTMLFormElement>) => {
     event.preventDefault();
@@ -35,6 +48,7 @@ export function AddEvidenceView({ onBack, onCreated }: AddEvidenceViewProps) {
       await createEvidenceEntry({
         title: trimmedTitle,
         description: description.trim() || undefined,
+        categoryId: resolvedCategoryId,
         date: date || getLocalDateString(),
       });
       onCreated();
@@ -130,6 +144,13 @@ export function AddEvidenceView({ onBack, onCreated }: AddEvidenceViewProps) {
             />
           </div>
 
+          {/* Optional Domain Chip Selector */}
+          <DomainChipSelector
+            selectedCategoryId={resolvedCategoryId}
+            onSelectCategoryId={setCategoryId}
+            onOpenManageDomains={() => setIsDomainModalOpen(true)}
+          />
+
           {/* Date Input */}
           <div className="space-y-2">
             <label
@@ -163,6 +184,11 @@ export function AddEvidenceView({ onBack, onCreated }: AddEvidenceViewProps) {
           </button>
         </div>
       </form>
+
+      <CategoryManagerModal
+        isOpen={isDomainModalOpen}
+        onClose={() => setIsDomainModalOpen(false)}
+      />
     </div>
   );
 }

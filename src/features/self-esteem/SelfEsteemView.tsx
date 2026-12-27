@@ -1,6 +1,12 @@
+import { useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { SystemBadge } from '../../components';
-import { getAllReflections, getEvidenceEntries } from '../../db';
+import { Layers } from 'lucide-react';
+import { CategoryManagerModal, SystemBadge } from '../../components';
+import {
+  getAllReflections,
+  getCategories,
+  getEvidenceEntries,
+} from '../../db';
 import { DailyReflections } from './DailyReflections';
 import { EvidenceLibrary } from './EvidenceLibrary';
 
@@ -17,39 +23,57 @@ export function SelfEsteemView({
   onSelectTab,
   onOpenAddEvidence,
 }: SelfEsteemViewProps) {
+  const [isDomainModalOpen, setIsDomainModalOpen] = useState(false);
+
   const counts = useLiveQuery(async () => {
-    const [evidence, reflections] = await Promise.all([
+    const [evidence, reflections, categories] = await Promise.all([
       getEvidenceEntries(),
       getAllReflections(),
+      getCategories(),
     ]);
     return {
       evidence: evidence.length,
       reflections: reflections.length,
+      categories: categories.length,
     };
   }, []);
 
   const evidenceCount = counts?.evidence ?? 0;
   const reflectionsCount = counts?.reflections ?? 0;
+  const categoriesCount = counts?.categories ?? 0;
 
   return (
     <section aria-labelledby="self-esteem-heading" className="space-y-5">
       {/* Header */}
-      <header className="flex flex-wrap items-end justify-between gap-4 border-b border-system-border pb-4">
-        <div className="space-y-1">
-          <div className="font-mono text-xs tracking-[0.16em] text-slate-400 uppercase">
-            MODULE // 02 &bull; IDENTITY &amp; PROOF
+      <header className="space-y-3 border-b border-system-border pb-4">
+        <div className="flex flex-wrap items-end justify-between gap-3">
+          <div className="space-y-1">
+            <div className="font-mono text-xs tracking-[0.16em] text-slate-400 uppercase">
+              MODULE // 02 &bull; IDENTITY &amp; PROOF
+            </div>
+            <h1
+              id="self-esteem-heading"
+              className="font-mono text-xl font-bold tracking-wider text-system-secondary uppercase drop-shadow-[0_0_12px_rgba(168,85,247,0.25)] sm:text-2xl"
+            >
+              SELF-ESTEEM ENGINE
+            </h1>
           </div>
-          <h1
-            id="self-esteem-heading"
-            className="font-mono text-xl font-bold tracking-wider text-system-secondary uppercase drop-shadow-[0_0_12px_rgba(168,85,247,0.25)] sm:text-2xl"
-          >
-            SELF-ESTEEM ENGINE
-          </h1>
-        </div>
 
-        <SystemBadge variant="milestone" className="px-2.5 py-1 text-xs">
-          {evidenceCount + reflectionsCount} RECORDED
-        </SystemBadge>
+          <div className="flex flex-wrap items-center gap-2">
+            <SystemBadge variant="milestone" className="px-2.5 py-1 text-xs">
+              {evidenceCount + reflectionsCount} RECORDED
+            </SystemBadge>
+
+            <button
+              type="button"
+              onClick={() => setIsDomainModalOpen(true)}
+              className="inline-flex min-h-11 cursor-pointer items-center gap-1.5 rounded-lg border border-system-border bg-system-surface px-3 font-mono text-[11px] font-medium tracking-wider text-slate-300 uppercase transition-colors hover:border-system-secondary/45 hover:text-system-secondary active:scale-95"
+            >
+              <Layers className="h-3.5 w-3.5" aria-hidden="true" />
+              DOMAINS{categoriesCount > 0 ? ` (${categoriesCount})` : ''}
+            </button>
+          </div>
+        </div>
       </header>
 
       {/* Segmented Two-Tab Switcher (>= 48px Touch Targets) */}
@@ -127,6 +151,11 @@ export function SelfEsteemView({
           <DailyReflections />
         </div>
       )}
+
+      <CategoryManagerModal
+        isOpen={isDomainModalOpen}
+        onClose={() => setIsDomainModalOpen(false)}
+      />
     </section>
   );
 }

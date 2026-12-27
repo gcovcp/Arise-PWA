@@ -117,6 +117,7 @@ function validateBackupPayload(raw: unknown): AriseBackupPayload {
     );
   }
 
+  const validCategoryIds = new Set<number>();
   for (const item of categories) {
     if (
       !isPlainObject(item) ||
@@ -126,8 +127,10 @@ function validateBackupPayload(raw: unknown): AriseBackupPayload {
     ) {
       throw new Error('INVALID RECORD IN "categories" TABLE.');
     }
+    validCategoryIds.add(item.id);
   }
 
+  const normalizedHabits: Habit[] = [];
   for (const item of habits) {
     if (
       !isPlainObject(item) ||
@@ -137,11 +140,29 @@ function validateBackupPayload(raw: unknown): AriseBackupPayload {
       (item.difficulty !== 'EASY' &&
         item.difficulty !== 'MEDIUM' &&
         item.difficulty !== 'HARD') ||
+      (item.weeklyTarget !== undefined &&
+        (typeof item.weeklyTarget !== 'number' ||
+          !Number.isInteger(item.weeklyTarget) ||
+          item.weeklyTarget < 1)) ||
       typeof item.isArchived !== 'boolean' ||
       typeof item.createdAt !== 'string'
     ) {
       throw new Error('INVALID RECORD IN "habits" TABLE.');
     }
+
+    const parsedHabit = item as unknown as Habit;
+    normalizedHabits.push({
+      ...parsedHabit,
+      categoryId:
+        typeof parsedHabit.categoryId === 'number' &&
+        validCategoryIds.has(parsedHabit.categoryId)
+          ? parsedHabit.categoryId
+          : null,
+      weeklyTarget:
+        parsedHabit.frequency === 'WEEKLY'
+          ? (parsedHabit.weeklyTarget ?? 1)
+          : 1,
+    });
   }
 
   const seenHabitLogKeys = new Set<string>();
@@ -163,6 +184,7 @@ function validateBackupPayload(raw: unknown): AriseBackupPayload {
     seenHabitLogKeys.add(compoundKey);
   }
 
+  const normalizedEvidence: EvidenceEntry[] = [];
   for (const item of evidenceEntries) {
     if (
       !isPlainObject(item) ||
@@ -173,6 +195,15 @@ function validateBackupPayload(raw: unknown): AriseBackupPayload {
     ) {
       throw new Error('INVALID RECORD IN "evidenceEntries" TABLE.');
     }
+    const parsedEntry = item as unknown as EvidenceEntry;
+    normalizedEvidence.push({
+      ...parsedEntry,
+      categoryId:
+        typeof parsedEntry.categoryId === 'number' &&
+        validCategoryIds.has(parsedEntry.categoryId)
+          ? parsedEntry.categoryId
+          : null,
+    });
   }
 
   const seenReflectionDates = new Set<string>();
@@ -200,9 +231,9 @@ function validateBackupPayload(raw: unknown): AriseBackupPayload {
     exportedAt: raw.exportedAt,
     data: {
       categories: categories as unknown as Category[],
-      habits: habits as unknown as Habit[],
+      habits: normalizedHabits,
       habitLogs: habitLogs as unknown as HabitLog[],
-      evidenceEntries: evidenceEntries as unknown as EvidenceEntry[],
+      evidenceEntries: normalizedEvidence,
       dailyReflections: dailyReflections as unknown as DailyReflection[],
     },
   };
@@ -225,7 +256,7 @@ export async function exportAriseData(): Promise<AriseExportResult> {
     async () => {
       const [
         categories,
-        habits,
+        rawHabits,
         habitLogs,
         evidenceEntries,
         dailyReflections,
@@ -236,6 +267,12 @@ export async function exportAriseData(): Promise<AriseExportResult> {
         ariseDb.evidenceEntries.toArray(),
         ariseDb.dailyReflections.toArray(),
       ]);
+
+      const habits = rawHabits.map((habit) => ({
+        ...habit,
+        weeklyTarget:
+          habit.frequency === 'WEEKLY' ? (habit.weeklyTarget ?? 1) : 1,
+      }));
 
       return {
         categories,

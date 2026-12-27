@@ -1,7 +1,8 @@
+import { useMemo, useState } from 'react';
 import { useLiveQuery } from 'dexie-react-hooks';
-import { Plus, ShieldCheck } from 'lucide-react';
-import { SystemEmptyState } from '../../components';
-import { getEvidenceEntries } from '../../db';
+import { Layers, Plus, ShieldCheck } from 'lucide-react';
+import { DomainFilterBar, SystemEmptyState } from '../../components';
+import { getCategories, getEvidenceEntries } from '../../db';
 import { EvidenceCard } from './EvidenceCard';
 
 export interface EvidenceLibraryProps {
@@ -9,12 +10,40 @@ export interface EvidenceLibraryProps {
 }
 
 export function EvidenceLibrary({ onOpenAddEvidence }: EvidenceLibraryProps) {
+  const [selectedCategoryId, setSelectedCategoryId] = useState<number | null>(
+    null,
+  );
+
   const entries = useLiveQuery(() => getEvidenceEntries(), []);
-  const list = entries ?? [];
+  const categories = useLiveQuery(() => getCategories(), []);
+
+  const categoryList = useMemo(() => categories ?? [], [categories]);
+  const categoriesById = useMemo(
+    () => new Map(categoryList.map((cat) => [cat.id, cat])),
+    [categoryList],
+  );
+
+  const effectiveCategoryId =
+    selectedCategoryId !== null && categoriesById.has(selectedCategoryId)
+      ? selectedCategoryId
+      : null;
+
+  const allEntries = entries ?? [];
+  const filteredEntries =
+    effectiveCategoryId === null
+      ? allEntries
+      : allEntries.filter((entry) => entry.categoryId === effectiveCategoryId);
 
   return (
     <div className="space-y-4 pb-20">
-      {entries !== undefined && list.length === 0 ? (
+      {/* Horizontal Domain Filter Bar (shown when >= 1 category exists) */}
+      <DomainFilterBar
+        categories={categoryList}
+        selectedCategoryId={effectiveCategoryId}
+        onSelectCategoryId={setSelectedCategoryId}
+      />
+
+      {entries !== undefined && allEntries.length === 0 ? (
         <SystemEmptyState
           code="STATUS // 0x00_EVIDENCE_EMPTY"
           statusMessage="EVIDENCE ARCHIVE EMPTY. LOG CONCRETE PROOF OF PROGRESS."
@@ -22,10 +51,26 @@ export function EvidenceLibrary({ onOpenAddEvidence }: EvidenceLibraryProps) {
           icon={<ShieldCheck className="h-5 w-5" aria-hidden="true" />}
           accent="secondary"
         />
+      ) : entries !== undefined && filteredEntries.length === 0 ? (
+        <SystemEmptyState
+          code="STATUS // 0x00_FILTER_EMPTY"
+          statusMessage="NO EVIDENCE LOGGED IN SELECTED DOMAIN."
+          description="Switch back to ALL or log proof under this domain."
+          icon={<Layers className="h-5 w-5" aria-hidden="true" />}
+          accent="none"
+        />
       ) : (
         <div className="space-y-3.5">
-          {list.map((entry) => (
-            <EvidenceCard key={entry.id} entry={entry} />
+          {filteredEntries.map((entry) => (
+            <EvidenceCard
+              key={entry.id}
+              entry={entry}
+              category={
+                entry.categoryId
+                  ? (categoriesById.get(entry.categoryId) ?? null)
+                  : null
+              }
+            />
           ))}
         </div>
       )}

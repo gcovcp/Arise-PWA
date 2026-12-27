@@ -23,6 +23,11 @@ export interface Habit {
   description?: string;
   categoryId?: number | null;
   frequency: HabitFrequency;
+  /**
+   * Target completions per Monday–Sunday week when `frequency === 'WEEKLY'`.
+   * Defaults to `1`.
+   */
+  weeklyTarget?: number;
   difficulty: HabitDifficulty;
   statType?: HabitStatType;
   isMandatoryDaily?: boolean;
@@ -35,6 +40,7 @@ export interface CreateHabitInput {
   description?: string;
   categoryId?: number | null;
   frequency: HabitFrequency;
+  weeklyTarget?: number;
   difficulty: HabitDifficulty;
   statType?: HabitStatType;
   isMandatoryDaily?: boolean;
